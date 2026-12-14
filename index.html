@@ -52,6 +52,23 @@
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(255, 255, 255, 0.08);
             box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.85), 0 0 30px rgba(16, 185, 129, 0.03);
+            transition: border-color 0.5s ease, box-shadow 0.5s ease;
+        }
+
+        /* Realces sazonais sutis no card principal */
+        .tema-natal-card {
+            border-color: rgba(248, 113, 113, 0.35);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.85), 0 0 28px rgba(239, 68, 68, 0.16);
+        }
+
+        .tema-anonovo-card {
+            border-color: rgba(251, 191, 36, 0.42);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.85), 0 0 32px rgba(245, 158, 11, 0.2);
+        }
+
+        .tema-carnaval-card {
+            border-color: rgba(192, 132, 252, 0.4);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.85), 0 0 30px rgba(168, 85, 247, 0.2);
         }
 
         .barber-pole-stripes {
@@ -66,12 +83,12 @@
             );
         }
 
-        /* Tipografía del Contador */
+        /* Tipografia do Contador */
         .number-font {
             font-family: 'Space Grotesk', sans-serif;
         }
 
-        /* Brillo Neón Esmeralda */
+        /* Brilho Neon Esmeralda */
         .neon-glow {
             text-shadow: 0 0 30px rgba(16, 185, 129, 0.6), 0 0 60px rgba(16, 185, 129, 0.2);
         }
@@ -80,7 +97,7 @@
             box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.9), 0 0 20px rgba(16, 185, 129, 0.08);
         }
 
-        /* Animación Shimmer no Botão */
+        /* Animação Shimmer no Botão */
         @keyframes shimmer {
             0% { transform: translateX(-100%); }
             100% { transform: translateX(100%); }
@@ -135,12 +152,98 @@
         input:checked + .slider:before { transform: translateX(20px); }
 
         .fade-transition { transition: all 0.4s ease-in-out; }
+
+        /* Pisca-pisca de Natal */
+        .pisca-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 44px;
+            pointer-events: none;
+            z-index: 40;
+            overflow: hidden;
+        }
+
+        .pisca-fio {
+            position: absolute;
+            top: -18px;
+            left: -2%;
+            width: 104%;
+            height: 32px;
+            border-bottom: 2px solid rgba(30, 41, 35, 0.85);
+            border-radius: 50%;
+        }
+
+        .pisca-lampadas {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            width: 100%;
+            padding: 0 6px;
+        }
+
+        .lampada {
+            position: relative;
+            width: 9px;
+            height: 13px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            margin-top: 8px;
+            transform-origin: top center;
+        }
+
+        .lampada::before {
+            content: "";
+            position: absolute;
+            top: -3px;
+            left: 2px;
+            width: 5px;
+            height: 4px;
+            background: #1f2937;
+            border-radius: 2px;
+        }
+
+        .lampada:nth-child(even) {
+            margin-top: 12px;
+        }
+
+        .lampada.par {
+            animation: piscaPar 1.6s infinite alternate, balancoLampada 3.8s ease-in-out infinite;
+        }
+
+        .lampada.impar {
+            animation: piscaImpar 1.6s infinite alternate, balancoLampada 3.2s ease-in-out infinite;
+        }
+
+        @keyframes piscaPar {
+            0%, 35% { opacity: 0.35; filter: brightness(0.7); }
+            65%, 100% { opacity: 1; filter: brightness(1.35); }
+        }
+
+        @keyframes piscaImpar {
+            0%, 35% { opacity: 1; filter: brightness(1.35); }
+            65%, 100% { opacity: 0.35; filter: brightness(0.7); }
+        }
+
+        @keyframes balancoLampada {
+            0%, 100% { transform: rotate(-4deg); }
+            50% { transform: rotate(4deg); }
+        }
     </style>
 </head>
-<body class="flex flex-col items-center justify-between p-3 sm:p-5 w-screen overflow-y-auto">
+<body class="flex flex-col items-center justify-between p-3 sm:p-5 w-screen overflow-y-auto relative">
+
+    <!-- CANVAS GLOBAL PARA NEVE, FOGOS DE ARTIFÍCIO E CONFETES DE CARNAVAL -->
+    <canvas id="canvas-festivo" class="fixed inset-0 w-screen h-screen pointer-events-none z-30"></canvas>
+
+    <!-- PISCA-PISCA DE NATAL (Exibido automaticamente de 14/12 a 30/12) -->
+    <div id="natal-pisca-pisca" class="pisca-container hidden" aria-hidden="true">
+        <div class="pisca-fio"></div>
+        <div id="lista-lampadas" class="pisca-lampadas"></div>
+    </div>
 
     <!-- CABEÇALHO DO APP -->
-    <header class="w-full max-w-sm flex items-center justify-between mb-3 px-2">
+    <header class="w-full max-w-sm flex items-center justify-between mb-3 px-2 z-10">
         <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
             <div class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
             <span class="text-[10px] font-black uppercase tracking-widest text-emerald-400">Ao Vivo</span>
@@ -152,15 +255,21 @@
     </header>
 
     <!-- CARD PRINCIPAL DE STATUS -->
-    <main id="main-card" class="glass-card w-full max-w-sm rounded-[2.5rem] p-6 text-center flex flex-col items-center relative overflow-hidden mb-3">
+    <main id="main-card" class="glass-card w-full max-w-sm rounded-[2.5rem] p-6 text-center flex flex-col items-center relative overflow-hidden mb-3 z-10">
         <!-- Listra do Barber Pole Premium -->
-        <div class="absolute top-0 left-0 right-0 h-1.5 barber-pole-stripes"></div>
+        <div id="topo-listra" class="absolute top-0 left-0 right-0 h-1.5 barber-pole-stripes"></div>
 
-        <!-- LOGO E TISOURA PREMIUM -->
+        <!-- SELO SAZONAL AUTOMÁTICO (Oculto em dias normais) -->
+        <div id="badge-sazonal" class="hidden mt-1 mb-1 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest border backdrop-blur-md shadow-sm">
+            --
+        </div>
+
+        <!-- LOGO E TESOURA PREMIUM -->
         <div class="mt-1 mb-3 flex flex-col items-center w-full">
             <div class="relative flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-b from-neutral-800 to-neutral-950 border border-emerald-500/30 shadow-xl mb-3 group">
                 <div class="absolute inset-0 rounded-full bg-emerald-500/10 blur-md group-hover:blur-lg transition-all"></div>
                 <i class="ph ph-scissors text-3xl text-emerald-400 transform -rotate-45 drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]"></i>
+                <span id="icone-sazonal-extra" class="hidden absolute -top-1 -right-1 text-base drop-shadow-md"></span>
             </div>
             
             <h1 class="text-xl font-black tracking-widest uppercase text-white leading-tight">
@@ -194,7 +303,7 @@
     </main>
 
     <!-- SLIDER DE ANÚNCIOS (5S COM REDIRECIONAMENTO) -->
-    <section class="w-full max-w-sm rounded-3xl overflow-hidden glass-card p-1.5 mb-2 relative">
+    <section class="w-full max-w-sm rounded-3xl overflow-hidden glass-card p-1.5 mb-2 relative z-10">
         <div class="relative w-full aspect-[2/1] rounded-2xl overflow-hidden bg-black/50 border border-white/5 flex items-center justify-center" id="ad-container">
             <!-- Renderizado dinamicamente via JS -->
         </div>
@@ -243,7 +352,7 @@
                 </div>
             </div>
 
-            <button onclick="salvarAlertaPlanilha()" class="w-full mt-5 bg-gradient-to-r from-emerald-500 to-emerald-400 hover:from-emerald-400 hover:to-emerald-300 text-black font-black text-xs py-3.5 rounded-xl transition-all shadow-lg shadow-emerald-950/50 uppercase tracking-wider">
+            <button id="btn-salvar-alerta" onclick="salvarAlertaPlanilha()" class="w-full mt-5 bg-gradient-to-r from-emerald-500 to-emerald-400 hover:from-emerald-400 hover:to-emerald-300 text-black font-black text-xs py-3.5 rounded-xl transition-all shadow-lg shadow-emerald-950/50 uppercase tracking-wider">
                 Salvar Configuração
             </button>
         </div>
@@ -251,6 +360,387 @@
 
     <script>
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby6Ku-9OD_Cw0N6WCAizviuY-037N7lFXahLcGE9YxdzaUEpl40V5L2YZ4iO2W0b13f/exec";
+
+        // =========================================================================
+        // 1. MOTOR DE DETECÇÃO AUTOMÁTICA DE DATAS COMEMORATIVAS (TODO ANO)
+        // =========================================================================
+
+        /**
+         * Calcula o Domingo de Páscoa para qualquer ano (Algoritmo Gregoriano de Meeus/Jones/Butcher).
+         * Garante o cálculo automático da data exata do Carnaval todos os anos.
+         */
+        function calcularDomingoPascoa(ano) {
+            const a = ano % 19;
+            const b = Math.floor(ano / 100);
+            const c = ano % 100;
+            const d = Math.floor(b / 4);
+            const e = b % 4;
+            const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4);
+            const k = c % 4;
+            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const mes = Math.floor((h + l - 7 * m + 114) / 31); // 3 = Março, 4 = Abril
+            const dia = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(ano, mes - 1, dia, 0, 0, 0, 0);
+        }
+
+        function detectarTemaAtual(dataRef = new Date()) {
+            // Permite testar manualmente via URL (ex: ?tema=natal, ?tema=anonovo, ?tema=carnaval)
+            const params = new URLSearchParams(window.location.search);
+            const temaForcado = (params.get("tema") || "").toLowerCase();
+            if (["natal", "anonovo", "carnaval", "normal"].includes(temaForcado)) {
+                return temaForcado;
+            }
+
+            const ano = dataRef.getFullYear();
+            const mes = dataRef.getMonth(); // 0 = Jan, 1 = Fev, ..., 11 = Dez
+            const dia = dataRef.getDate();
+
+            // 1. NATAL: 14 de Dezembro até 30 de Dezembro (todos os anos)
+            if (mes === 11 && dia >= 14 && dia <= 30) {
+                return "natal";
+            }
+
+            // 2. ANO NOVO / VIRADA: 31 de Dezembro até 02 de Janeiro (todos os anos)
+            if ((mes === 11 && dia === 31) || (mes === 0 && dia >= 1 && dia <= 2)) {
+                return "anonovo";
+            }
+
+            // 3. CARNAVAL: Sexta-feira de Carnaval (Páscoa - 51 dias) até Quarta-feira de Cinzas (Páscoa - 46 dias)
+            const pascoa = calcularDomingoPascoa(ano);
+            const inicioCarnaval = new Date(pascoa);
+            inicioCarnaval.setDate(pascoa.getDate() - 51);
+
+            const fimCarnaval = new Date(pascoa);
+            fimCarnaval.setDate(pascoa.getDate() - 46);
+
+            const hojeSemHora = new Date(ano, mes, dia, 0, 0, 0, 0);
+            if (hojeSemHora >= inicioCarnaval && hojeSemHora <= fimCarnaval) {
+                return "carnaval";
+            }
+
+            return "normal";
+        }
+
+        // =========================================================================
+        // 2. ANIMAÇÕES VISUAIS DE NATAL, ANO NOVO E CARNAVAL
+        // =========================================================================
+
+        let temaAtivo = "";
+        let animacaoId = null;
+
+        function montarPiscaPiscaNatal() {
+            const container = document.getElementById("natal-pisca-pisca");
+            const lista = document.getElementById("lista-lampadas");
+            container.classList.remove("hidden");
+            lista.innerHTML = "";
+
+            const cores = [
+                { bg: "#ef4444", glow: "0 0 12px #ef4444, 0 0 24px rgba(239,68,68,0.8)" },   // Vermelho
+                { bg: "#10b981", glow: "0 0 12px #10b981, 0 0 24px rgba(16,185,129,0.8)" },  // Verde
+                { bg: "#facc15", glow: "0 0 12px #facc15, 0 0 24px rgba(250,204,21,0.8)" },  // Dourado
+                { bg: "#38bdf8", glow: "0 0 12px #38bdf8, 0 0 24px rgba(56,189,248,0.8)" },  // Azul
+                { bg: "#fffbeb", glow: "0 0 12px #fef3c7, 0 0 24px rgba(254,243,199,0.9)" }   // Branco quente
+            ];
+
+            const qtdLampadas = window.innerWidth < 480 ? 14 : 26;
+            for (let i = 0; i < qtdLampadas; i++) {
+                const cor = cores[i % cores.length];
+                const bulb = document.createElement("div");
+                bulb.className = `lampada ${i % 2 === 0 ? "par" : "impar"}`;
+                bulb.style.backgroundColor = cor.bg;
+                bulb.style.boxShadow = cor.glow;
+                bulb.style.animationDelay = `${(i % 4) * 0.25}s`;
+                lista.appendChild(bulb);
+            }
+        }
+
+        function aplicarDecoracaoCard(tema) {
+            const card = document.getElementById("main-card");
+            const badge = document.getElementById("badge-sazonal");
+            const iconeExtra = document.getElementById("icone-sazonal-extra");
+            const pisca = document.getElementById("natal-pisca-pisca");
+
+            // Reseta estados anteriores
+            card.classList.remove("tema-natal-card", "tema-anonovo-card", "tema-carnaval-card");
+            badge.classList.add("hidden");
+            iconeExtra.classList.add("hidden");
+            pisca.classList.add("hidden");
+
+            const agora = new Date();
+
+            if (tema === "natal") {
+                card.classList.add("tema-natal-card");
+                montarPiscaPiscaNatal();
+
+                badge.className = "mt-1 mb-1 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest border backdrop-blur-md shadow-sm bg-red-600/25 text-red-200 border-red-400/40";
+                badge.innerText = "🎄 Feliz Natal!";
+                badge.classList.remove("hidden");
+
+                iconeExtra.innerText = "🎅";
+                iconeExtra.classList.remove("hidden");
+            } else if (tema === "anonovo") {
+                card.classList.add("tema-anonovo-card");
+                const mes = agora.getMonth();
+                const anoExibicao = mes === 11 ? agora.getFullYear() + 1 : agora.getFullYear();
+
+                badge.className = "mt-1 mb-1 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest border backdrop-blur-md shadow-sm bg-amber-500/20 text-amber-200 border-amber-400/45";
+                badge.innerText = mes === 11 ? `✨ Vem aí ${anoExibicao}!` : `✨ Feliz ${anoExibicao}!`;
+                badge.classList.remove("hidden");
+
+                iconeExtra.innerText = "🥂";
+                iconeExtra.classList.remove("hidden");
+            } else if (tema === "carnaval") {
+                card.classList.add("tema-carnaval-card");
+
+                badge.className = "mt-1 mb-1 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest border backdrop-blur-md shadow-sm bg-purple-600/25 text-amber-200 border-purple-400/45";
+                badge.innerText = "🎭 Modo Carnaval";
+                badge.classList.remove("hidden");
+
+                iconeExtra.innerText = "🎉";
+                iconeExtra.classList.remove("hidden");
+            }
+        }
+
+        function iniciarCanvasFestivo(tema) {
+            if (animacaoId) {
+                cancelAnimationFrame(animacaoId);
+                animacaoId = null;
+            }
+
+            const canvas = document.getElementById("canvas-festivo");
+            const ctx = canvas.getContext("2d");
+
+            function redimensionar() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            redimensionar();
+            window.onresize = redimensionar;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (tema === "normal") return;
+
+            const isMobile = window.innerWidth < 600;
+
+            // --- ANIMAÇÃO 1: NEVE DE NATAL ---
+            if (tema === "natal") {
+                const qtdFlocos = isMobile ? 55 : 95;
+                const flocos = Array.from({ length: qtdFlocos }, () => ({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    raio: Math.random() * 2.8 + 1.1,
+                    velY: Math.random() * 1.1 + 0.45,
+                    velX: Math.random() * 0.6 - 0.3,
+                    angulo: Math.random() * Math.PI * 2,
+                    opacidade: Math.random() * 0.55 + 0.3
+                }));
+
+                function animarNeve() {
+                    if (!document.hidden) {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        for (const f of flocos) {
+                            f.angulo += 0.015;
+                            f.y += f.velY;
+                            f.x += Math.sin(f.angulo) * 0.45 + f.velX;
+
+                            if (f.y > canvas.height + 5) {
+                                f.y = -5;
+                                f.x = Math.random() * canvas.width;
+                            }
+                            if (f.x > canvas.width) f.x = 0;
+                            if (f.x < 0) f.x = canvas.width;
+
+                            ctx.beginPath();
+                            ctx.arc(f.x, f.y, f.raio, 0, Math.PI * 2);
+                            ctx.fillStyle = `rgba(255, 255, 255, ${f.opacidade})`;
+                            ctx.fill();
+                        }
+                    }
+                    animacaoId = requestAnimationFrame(animarNeve);
+                }
+                animarNeve();
+            }
+
+            // --- ANIMAÇÃO 2: FOGOS DE ARTIFÍCIO (VIRADA DO ANO) ---
+            if (tema === "anonovo") {
+                const foguetes = [];
+                const particulas = [];
+                const coresFogos = ["#fbbf24", "#fef08a", "#34d399", "#38bdf8", "#f472b6", "#ffffff", "#fb923c"];
+                let ultimoDisparo = 0;
+
+                function lancarFoguete() {
+                    foguetes.push({
+                        x: canvas.width * (0.15 + Math.random() * 0.7),
+                        y: canvas.height,
+                        alvoY: canvas.height * (0.14 + Math.random() * 0.36),
+                        velY: -(6.5 + Math.random() * 3),
+                        velX: (Math.random() - 0.5) * 1.6,
+                        cor: coresFogos[Math.floor(Math.random() * coresFogos.length)],
+                        rastro: []
+                    });
+                }
+
+                function explodir(x, y, corPrincipal) {
+                    const qtd = isMobile ? 48 : 75;
+                    const corSecundaria = coresFogos[Math.floor(Math.random() * coresFogos.length)];
+                    for (let i = 0; i < qtd; i++) {
+                        const angulo = (Math.PI * 2 * i) / qtd + (Math.random() * 0.15);
+                        const velocidade = Math.random() * 4.2 + 1.2;
+                        particulas.push({
+                            x,
+                            y,
+                            velX: Math.cos(angulo) * velocidade,
+                            velY: Math.sin(angulo) * velocidade,
+                            vida: 1,
+                            decaimento: Math.random() * 0.016 + 0.011,
+                            cor: i % 3 === 0 ? corSecundaria : corPrincipal,
+                            tamanho: Math.random() * 2.2 + 1.2
+                        });
+                    }
+                }
+
+                function animarFogos(timestamp) {
+                    if (!document.hidden) {
+                        ctx.globalCompositeOperation = "destination-out";
+                        ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.globalCompositeOperation = "lighter";
+
+                        const intervalo = isMobile ? 1100 : 800;
+                        if (timestamp - ultimoDisparo > intervalo) {
+                            lancarFoguete();
+                            if (Math.random() > 0.65) setTimeout(lancarFoguete, 220);
+                            ultimoDisparo = timestamp;
+                        }
+
+                        // Foguetes subindo
+                        for (let i = foguetes.length - 1; i >= 0; i--) {
+                            const f = foguetes[i];
+                            f.rastro.push({ x: f.x, y: f.y });
+                            if (f.rastro.length > 6) f.rastro.shift();
+
+                            f.x += f.velX;
+                            f.y += f.velY;
+                            f.velY *= 0.985;
+
+                            ctx.beginPath();
+                            for (let r = 0; r < f.rastro.length; r++) {
+                                ctx.lineTo(f.rastro[r].x, f.rastro[r].y);
+                            }
+                            ctx.strokeStyle = f.cor;
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+
+                            if (f.y <= f.alvoY || f.velY >= -1.2) {
+                                explodir(f.x, f.y, f.cor);
+                                foguetes.splice(i, 1);
+                            }
+                        }
+
+                        // Fagulhas da explosão
+                        for (let i = particulas.length - 1; i >= 0; i--) {
+                            const p = particulas[i];
+                            p.velX *= 0.96;
+                            p.velY = p.velY * 0.96 + 0.055;
+                            p.x += p.velX;
+                            p.y += p.velY;
+                            p.vida -= p.decaimento;
+
+                            if (p.vida <= 0) {
+                                particulas.splice(i, 1);
+                                continue;
+                            }
+
+                            ctx.globalAlpha = Math.max(0, p.vida);
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.tamanho, 0, Math.PI * 2);
+                            ctx.fillStyle = p.cor;
+                            ctx.fill();
+                        }
+                        ctx.globalAlpha = 1;
+                        ctx.globalCompositeOperation = "source-over";
+                    }
+                    animacaoId = requestAnimationFrame(animarFogos);
+                }
+                animarFogos(0);
+            }
+
+            // --- ANIMAÇÃO 3: CONFETES E SERPENTINAS DE CARNAVAL ---
+            if (tema === "carnaval") {
+                const coresCarnaval = ["#facc15", "#10b981", "#a855f7", "#ec4899", "#38bdf8", "#f97316"];
+                const qtdConfetes = isMobile ? 50 : 85;
+                const confetes = Array.from({ length: qtdConfetes }, () => ({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    largura: Math.random() * 8 + 5,
+                    altura: Math.random() * 5 + 3,
+                    cor: coresCarnaval[Math.floor(Math.random() * coresCarnaval.length)],
+                    velY: Math.random() * 1.8 + 1.1,
+                    velX: Math.random() * 1.2 - 0.6,
+                    rotacao: Math.random() * 360,
+                    velRotacao: (Math.random() - 0.5) * 6,
+                    oscilacao: Math.random() * Math.PI * 2,
+                    serpentina: Math.random() > 0.82
+                }));
+
+                function animarCarnaval() {
+                    if (!document.hidden) {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        for (const c of confetes) {
+                            c.oscilacao += 0.04;
+                            c.y += c.velY;
+                            c.x += Math.sin(c.oscilacao) * 0.9 + c.velX;
+                            c.rotacao += c.velRotacao;
+
+                            if (c.y > canvas.height + 15) {
+                                c.y = -15;
+                                c.x = Math.random() * canvas.width;
+                            }
+
+                            ctx.save();
+                            ctx.translate(c.x, c.y);
+                            ctx.rotate((c.rotacao * Math.PI) / 180);
+                            ctx.fillStyle = c.cor;
+                            ctx.globalAlpha = 0.85;
+
+                            if (c.serpentina) {
+                                ctx.beginPath();
+                                ctx.strokeStyle = c.cor;
+                                ctx.lineWidth = 2.5;
+                                ctx.moveTo(-8, 0);
+                                ctx.quadraticCurveTo(-2, -6, 4, 0);
+                                ctx.quadraticCurveTo(10, 6, 14, 0);
+                                ctx.stroke();
+                            } else {
+                                const escalaX = Math.cos(c.oscilacao * 1.5);
+                                ctx.fillRect((-c.largura / 2) * escalaX, -c.altura / 2, c.largura * escalaX, c.altura);
+                            }
+                            ctx.restore();
+                        }
+                    }
+                    animacaoId = requestAnimationFrame(animarCarnaval);
+                }
+                animarCarnaval();
+            }
+        }
+
+        function verificarEAtualizarTemaSazonal() {
+            const novoTema = detectarTemaAtual(new Date());
+            if (novoTema !== temaAtivo) {
+                temaAtivo = novoTema;
+                aplicarDecoracaoCard(temaAtivo);
+                iniciarCanvasFestivo(temaAtivo);
+            }
+        }
+
+        // =========================================================================
+        // 3. LÓGICA ORIGINAL DO APP (ANÚNCIOS, PLANILHA E ONESIGNAL)
+        // =========================================================================
 
         // REDIRECIONAMENTOS DOS ANÚNCIOS
         const adLinks = {
@@ -322,6 +812,8 @@
                 document.getElementById('input-nome-cliente').value = nomeSalvo;
             }
             inicializarAnuncios();
+            verificarEAtualizarTemaSazonal();
+            atualizarRelogioEData();
         });
 
         async function abrirModalAlerta() {
@@ -387,33 +879,37 @@
         async function salvarAlertaPlanilha() {
             let nomeCompleto = document.getElementById('input-nome-cliente').value.trim();
             let primeiroNome = nomeCompleto.split(' ')[0];
+            const btnSalvar = document.getElementById('btn-salvar-alerta');
 
             if (!primeiroNome) {
                 alert("Por favor, digite seu primeiro nome.");
                 return;
             }
 
-            localStorage.setItem('junim_primeiro_nome', primeiroNome);
-
-            let oneSignalId = await obterOneSignalIdGarantido();
-
-            if (oneSignalId === "Não registrado") {
-                alert("Aviso: Permita as notificações no seu navegador para receber os alertas!");
-            }
-
-            const maxClientes = document.getElementById('filtro-clientes').value;
-            const avisarAlmoco = document.getElementById('filtro-almoco').checked ? "Sim" : "Não";
-
-            const dadosLog = {
-                action: "salvarLog",
-                nome: primeiroNome,
-                maxClientes: maxClientes,
-                avisarAlmoco: avisarAlmoco,
-                pushId: oneSignalId,
-                dataHora: new Date().toLocaleString()
-            };
+            btnSalvar.disabled = true;
+            btnSalvar.innerText = "Salvando...";
 
             try {
+                localStorage.setItem('junim_primeiro_nome', primeiroNome);
+
+                let oneSignalId = await obterOneSignalIdGarantido();
+
+                if (oneSignalId === "Não registrado") {
+                    alert("Aviso: Permita as notificações no seu navegador para receber os alertas!");
+                }
+
+                const maxClientes = document.getElementById('filtro-clientes').value;
+                const avisarAlmoco = document.getElementById('filtro-almoco').checked ? "Sim" : "Não";
+
+                const dadosLog = {
+                    action: "salvarLog",
+                    nome: primeiroNome,
+                    maxClientes: maxClientes,
+                    avisarAlmoco: avisarAlmoco,
+                    pushId: oneSignalId,
+                    dataHora: new Date().toLocaleString('pt-BR')
+                };
+
                 await fetch(WEB_APP_URL, {
                     method: "POST",
                     body: JSON.stringify(dadosLog)
@@ -422,11 +918,13 @@
                 fecharModalAlerta();
             } catch (e) {
                 alert("Erro ao salvar dados. Verifique a conexão.");
+            } finally {
+                btnSalvar.disabled = false;
+                btnSalvar.innerText = "Salvar Configuração";
             }
         }
 
-        // Relógio e Data em tempo real
-        setInterval(() => {
+        function atualizarRelogioEData() {
             const agora = new Date();
             const horas = String(agora.getHours()).padStart(2, '0');
             const minutos = String(agora.getMinutes()).padStart(2, '0');
@@ -434,7 +932,15 @@
 
             const opcoesData = { weekday: 'short', day: '2-digit', month: 'short' };
             document.getElementById('data-atual').innerText = agora.toLocaleDateString('pt-BR', opcoesData).toUpperCase();
-        }, 1000);
+
+            // Verifica virada de dia à meia-noite automaticamente
+            verificarEAtualizarTemaSazonal();
+        }
+
+        // Inicialização e atualização periódica
+        verificarEAtualizarTemaSazonal();
+        atualizarRelogioEData();
+        setInterval(atualizarRelogioEData, 1000);
 
         buscarStatusPlanilha();
         setInterval(buscarStatusPlanilha, 3000);
