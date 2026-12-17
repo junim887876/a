@@ -370,33 +370,17 @@
         </div>
     </div>
 
-    <!-- POP-UP FLUTUANTE DISCRETO (NÃO BLOQUEIA A TELA) -->
-    <div id="popup-discreto" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-xs transition-all duration-500 ease-out opacity-0 -translate-y-6 pointer-events-none">
-        <div class="glass-card rounded-2xl p-2.5 flex items-center gap-3 border border-white/20 shadow-2xl relative bg-black/85">
+    <!-- POP-UP DO COMUNICADO (GRANDE E COM BOTÃO X DESTACADO) -->
+    <div id="popup-comunicado" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[60] flex items-center justify-center p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div id="popup-comunicado-card" class="relative w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-white/25 bg-neutral-900 transform scale-95 transition-transform duration-300">
             
-            <!-- Miniatura quadrada (1080x1080 no GitHub) -->
-            <img src="Comunicado%20Natalino%20da%20Barbearia%20Junim.png" alt="Comunicado Natalino da Barbearia Junim" onclick="abrirImagemGrande()" class="w-14 h-14 rounded-xl object-cover border border-white/15 shrink-0 cursor-pointer">
-            
-            <!-- Texto curto e direto -->
-            <div onclick="abrirImagemGrande()" class="flex-1 text-left cursor-pointer pr-5">
-                <p class="text-[11px] font-extrabold text-red-400 uppercase tracking-wider leading-tight">🎄 Comunicado</p>
-                <p class="text-[11px] text-gray-200 leading-snug mt-0.5">Toque para ver nossos horários de fim de ano.</p>
-            </div>
-
-            <!-- Botão Fechar (X) -->
-            <button onclick="fecharPopupDiscreto()" class="absolute top-2 right-2 text-gray-400 hover:text-white w-6 h-6 rounded-full flex items-center justify-center transition-colors">
-                <i class="ph ph-x text-sm"></i>
+            <!-- BOTÃO X GRANDE E DESTACADO -->
+            <button onclick="fecharPopupComunicado()" aria-label="Fechar comunicado" class="absolute top-3 right-3 z-20 bg-red-600 hover:bg-red-500 text-white w-11 h-11 rounded-full flex items-center justify-center border-2 border-white shadow-[0_0_20px_rgba(0,0,0,0.85)] transition-transform active:scale-90">
+                <i class="ph ph-x text-2xl font-black"></i>
             </button>
-        </div>
-    </div>
 
-    <!-- VISUALIZADOR EM TELA CHEIA (SÓ ABRE SE O CLIENTE CLICAR NO MINI POP-UP) -->
-    <div id="modal-imagem-cheia" onclick="fecharImagemGrande()" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-[70] flex items-center justify-center p-4">
-        <div class="relative w-full max-w-sm" onclick="event.stopPropagation()">
-            <button onclick="fecharImagemGrande()" class="absolute -top-3 -right-3 bg-white text-black w-8 h-8 rounded-full flex items-center justify-center shadow-lg font-bold z-10">
-                <i class="ph ph-x"></i>
-            </button>
-            <img src="Comunicado%20Natalino%20da%20Barbearia%20Junim.png" alt="Comunicado Natalino da Barbearia Junim" class="w-full h-auto max-h-[80vh] object-contain rounded-2xl border border-white/20 shadow-2xl">
+            <!-- SUA IMAGEM GRANDE (1080 x 1080) -->
+            <img src="Comunicado%20Natalino%20da%20Barbearia%20Junim.png" alt="Comunicado Natalino da Barbearia Junim" class="w-full h-auto max-h-[82vh] object-contain block">
         </div>
     </div>
 
@@ -859,8 +843,8 @@
             atualizarRelogioEData();
             atualizarInterface("", 0);
 
-            // Exibe o mini pop-up suavemente 0.8s após abrir o site
-            setTimeout(abrirPopupDiscreto, 800);
+            // Exibe o pop-up do comunicado grande 0.5s após abrir o site
+            setTimeout(abrirPopupComunicado, 500);
         });
 
         async function abrirModalAlerta() {
@@ -1042,30 +1026,34 @@
         }
 
         // =========================================================================
-        // 4. POP-UP DISCRETO COM EXPANSÃO AO CLICAR
+        // 4. POP-UP DO COMUNICADO (GRANDE COM BOTÃO X DESTACADO)
         // =========================================================================
-        function abrirPopupDiscreto() {
-            const popup = document.getElementById('popup-discreto');
+        function abrirPopupComunicado() {
+            const popup = document.getElementById('popup-comunicado');
+            const card = document.getElementById('popup-comunicado-card');
             if (!popup) return;
-            popup.classList.remove('opacity-0', '-translate-y-6', 'pointer-events-none');
-            popup.classList.add('opacity-100', 'translate-y-0');
+
+            popup.classList.remove('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
         }
 
-        function fecharPopupDiscreto() {
-            const popup = document.getElementById('popup-discreto');
+        function fecharPopupComunicado() {
+            const popup = document.getElementById('popup-comunicado');
+            const card = document.getElementById('popup-comunicado-card');
             if (!popup) return;
-            popup.classList.remove('opacity-100', 'translate-y-0');
-            popup.classList.add('opacity-0', '-translate-y-6', 'pointer-events-none');
+
+            popup.classList.add('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
         }
 
-        function abrirImagemGrande() {
-            document.getElementById('modal-imagem-cheia').classList.remove('hidden');
-            fecharPopupDiscreto();
-        }
-
-        function fecharImagemGrande() {
-            document.getElementById('modal-imagem-cheia').classList.add('hidden');
-        }
+        // Fecha se o cliente tocar fora da imagem (no fundo escuro)
+        document.getElementById('popup-comunicado')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharPopupComunicado();
+            }
+        });
 
         // Inicialização e atualização periódica
         verificarEAtualizarTemaSazonal();
