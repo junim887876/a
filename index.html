@@ -296,8 +296,20 @@
             <p class="text-xs text-orange-300/90 font-semibold mt-1">Retornaremos em breve!</p>
         </div>
 
+        <!-- ESTADO: FECHADO (NATAL / FÉRIAS) -->
+        <div id="state-closed" class="w-full fade-transition hidden flex-col items-center py-3">
+            <div id="closed-icon-container" class="bg-red-500/20 p-4 rounded-full mb-2 border border-red-500/30 shadow-lg">
+                <i id="closed-icon" class="ph ph-gift text-4xl text-red-400"></i>
+            </div>
+            <h2 id="closed-title" class="text-lg font-black text-white uppercase tracking-wider">Fechado</h2>
+            <p id="closed-desc" class="text-xs text-gray-200 font-medium mt-1 px-2">--</p>
+            <div class="mt-3">
+                <p id="closed-badge-text" class="text-xs font-extrabold px-4 py-1.5 rounded-full bg-black/50 border border-white/15">--</p>
+            </div>
+        </div>
+
         <!-- BOTÃO DE ALERTA NOVO -->
-        <button onclick="abrirModalAlerta()" class="btn-shimmer w-full mt-3 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black py-3.5 px-4 rounded-2xl shadow-xl shadow-emerald-950/60 flex items-center justify-center gap-2.5 transition-all active:scale-95 border border-emerald-400/40 tracking-wide uppercase">
+        <button id="btn-alerta-fila" onclick="abrirModalAlerta()" class="btn-shimmer w-full mt-3 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black py-3.5 px-4 rounded-2xl shadow-xl shadow-emerald-950/60 flex items-center justify-center gap-2.5 transition-all active:scale-95 border border-emerald-400/40 tracking-wide uppercase">
             <i class="ph ph-bell-ringing text-lg text-emerald-200"></i> Me avise quando liberar a fila
         </button>
     </main>
@@ -358,17 +370,54 @@
         </div>
     </div>
 
+    <!-- POP-UP FLUTUANTE DISCRETO (NÃO BLOQUEIA A TELA) -->
+    <div id="popup-discreto" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-xs transition-all duration-500 ease-out opacity-0 -translate-y-6 pointer-events-none">
+        <div class="glass-card rounded-2xl p-2.5 flex items-center gap-3 border border-white/20 shadow-2xl relative bg-black/85">
+            
+            <!-- Miniatura quadrada (1080x1080 no GitHub) -->
+            <img src="Comunicado%20Natalino%20da%20Barbearia%20Junim.png" alt="Comunicado Natalino da Barbearia Junim" onclick="abrirImagemGrande()" class="w-14 h-14 rounded-xl object-cover border border-white/15 shrink-0 cursor-pointer">
+            
+            <!-- Texto curto e direto -->
+            <div onclick="abrirImagemGrande()" class="flex-1 text-left cursor-pointer pr-5">
+                <p class="text-[11px] font-extrabold text-red-400 uppercase tracking-wider leading-tight">🎄 Comunicado</p>
+                <p class="text-[11px] text-gray-200 leading-snug mt-0.5">Toque para ver nossos horários de fim de ano.</p>
+            </div>
+
+            <!-- Botão Fechar (X) -->
+            <button onclick="fecharPopupDiscreto()" class="absolute top-2 right-2 text-gray-400 hover:text-white w-6 h-6 rounded-full flex items-center justify-center transition-colors">
+                <i class="ph ph-x text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- VISUALIZADOR EM TELA CHEIA (SÓ ABRE SE O CLIENTE CLICAR NO MINI POP-UP) -->
+    <div id="modal-imagem-cheia" onclick="fecharImagemGrande()" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-[70] flex items-center justify-center p-4">
+        <div class="relative w-full max-w-sm" onclick="event.stopPropagation()">
+            <button onclick="fecharImagemGrande()" class="absolute -top-3 -right-3 bg-white text-black w-8 h-8 rounded-full flex items-center justify-center shadow-lg font-bold z-10">
+                <i class="ph ph-x"></i>
+            </button>
+            <img src="Comunicado%20Natalino%20da%20Barbearia%20Junim.png" alt="Comunicado Natalino da Barbearia Junim" class="w-full h-auto max-h-[80vh] object-contain rounded-2xl border border-white/20 shadow-2xl">
+        </div>
+    </div>
+
     <script>
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby6Ku-9OD_Cw0N6WCAizviuY-037N7lFXahLcGE9YxdzaUEpl40V5L2YZ4iO2W0b13f/exec";
+
+        // Permite simular uma data pela URL para testes (ex: ?data=2026-12-24 ou ?data=2026-12-30)
+        function obterDataAtual() {
+            const params = new URLSearchParams(window.location.search);
+            const dataForcada = params.get("data");
+            if (dataForcada && /^\d{4}-\d{2}-\d{2}$/.test(dataForcada)) {
+                const [ano, mes, dia] = dataForcada.split("-").map(Number);
+                return new Date(ano, mes - 1, dia, 14, 0, 0, 0);
+            }
+            return new Date();
+        }
 
         // =========================================================================
         // 1. MOTOR DE DETECÇÃO AUTOMÁTICA DE DATAS COMEMORATIVAS (TODO ANO)
         // =========================================================================
 
-        /**
-         * Calcula o Domingo de Páscoa para qualquer ano (Algoritmo Gregoriano de Meeus/Jones/Butcher).
-         * Garante o cálculo automático da data exata do Carnaval todos os anos.
-         */
         function calcularDomingoPascoa(ano) {
             const a = ano % 19;
             const b = Math.floor(ano / 100);
@@ -387,8 +436,7 @@
             return new Date(ano, mes - 1, dia, 0, 0, 0, 0);
         }
 
-        function detectarTemaAtual(dataRef = new Date()) {
-            // Permite testar manualmente via URL (ex: ?tema=natal, ?tema=anonovo, ?tema=carnaval)
+        function detectarTemaAtual(dataRef = obterDataAtual()) {
             const params = new URLSearchParams(window.location.search);
             const temaForcado = (params.get("tema") || "").toLowerCase();
             if (["natal", "anonovo", "carnaval", "normal"].includes(temaForcado)) {
@@ -396,15 +444,15 @@
             }
 
             const ano = dataRef.getFullYear();
-            const mes = dataRef.getMonth(); // 0 = Jan, 1 = Fev, ..., 11 = Dez
+            const mes = dataRef.getMonth(); // 0 = Jan, ..., 11 = Dez
             const dia = dataRef.getDate();
 
-            // 1. NATAL: 14 de Dezembro até 30 de Dezembro (todos os anos)
+            // 1. NATAL: 14 de Dezembro até 30 de Dezembro
             if (mes === 11 && dia >= 14 && dia <= 30) {
                 return "natal";
             }
 
-            // 2. ANO NOVO / VIRADA: 31 de Dezembro até 02 de Janeiro (todos os anos)
+            // 2. ANO NOVO / VIRADA: 31 de Dezembro até 02 de Janeiro
             if ((mes === 11 && dia === 31) || (mes === 0 && dia >= 1 && dia <= 2)) {
                 return "anonovo";
             }
@@ -439,11 +487,11 @@
             lista.innerHTML = "";
 
             const cores = [
-                { bg: "#ef4444", glow: "0 0 12px #ef4444, 0 0 24px rgba(239,68,68,0.8)" },   // Vermelho
-                { bg: "#10b981", glow: "0 0 12px #10b981, 0 0 24px rgba(16,185,129,0.8)" },  // Verde
-                { bg: "#facc15", glow: "0 0 12px #facc15, 0 0 24px rgba(250,204,21,0.8)" },  // Dourado
-                { bg: "#38bdf8", glow: "0 0 12px #38bdf8, 0 0 24px rgba(56,189,248,0.8)" },  // Azul
-                { bg: "#fffbeb", glow: "0 0 12px #fef3c7, 0 0 24px rgba(254,243,199,0.9)" }   // Branco quente
+                { bg: "#ef4444", glow: "0 0 12px #ef4444, 0 0 24px rgba(239,68,68,0.8)" },
+                { bg: "#10b981", glow: "0 0 12px #10b981, 0 0 24px rgba(16,185,129,0.8)" },
+                { bg: "#facc15", glow: "0 0 12px #facc15, 0 0 24px rgba(250,204,21,0.8)" },
+                { bg: "#38bdf8", glow: "0 0 12px #38bdf8, 0 0 24px rgba(56,189,248,0.8)" },
+                { bg: "#fffbeb", glow: "0 0 12px #fef3c7, 0 0 24px rgba(254,243,199,0.9)" }
             ];
 
             const qtdLampadas = window.innerWidth < 480 ? 14 : 26;
@@ -464,13 +512,12 @@
             const iconeExtra = document.getElementById("icone-sazonal-extra");
             const pisca = document.getElementById("natal-pisca-pisca");
 
-            // Reseta estados anteriores
             card.classList.remove("tema-natal-card", "tema-anonovo-card", "tema-carnaval-card");
             badge.classList.add("hidden");
             iconeExtra.classList.add("hidden");
             pisca.classList.add("hidden");
 
-            const agora = new Date();
+            const agora = obterDataAtual();
 
             if (tema === "natal") {
                 card.classList.add("tema-natal-card");
@@ -618,7 +665,6 @@
                             ultimoDisparo = timestamp;
                         }
 
-                        // Foguetes subindo
                         for (let i = foguetes.length - 1; i >= 0; i--) {
                             const f = foguetes[i];
                             f.rastro.push({ x: f.x, y: f.y });
@@ -642,7 +688,6 @@
                             }
                         }
 
-                        // Fagulhas da explosão
                         for (let i = particulas.length - 1; i >= 0; i--) {
                             const p = particulas[i];
                             p.velX *= 0.96;
@@ -730,7 +775,7 @@
         }
 
         function verificarEAtualizarTemaSazonal() {
-            const novoTema = detectarTemaAtual(new Date());
+            const novoTema = detectarTemaAtual(obterDataAtual());
             if (novoTema !== temaAtivo) {
                 temaAtivo = novoTema;
                 aplicarDecoracaoCard(temaAtivo);
@@ -739,10 +784,9 @@
         }
 
         // =========================================================================
-        // 3. LÓGICA ORIGINAL DO APP (ANÚNCIOS, PLANILHA E ONESIGNAL)
+        // 3. LÓGICA ORIGINAL DO APP (ANÚNCIOS, PLANILHA, RECESSOS E ONESIGNAL)
         // =========================================================================
 
-        // REDIRECIONAMENTOS DOS ANÚNCIOS
         const adLinks = {
             "anuncio1.jpg": "https://www.instagram.com/urban.acaii",
             "anuncio2.jpg": "https://www.instagram.com/solar__invest"
@@ -787,7 +831,6 @@
                     </a>
                 `;
             } else {
-                // Banner nativo "Anuncie Aqui"
                 container.innerHTML = `
                     <a href="https://www.instagram.com/barber_junim" target="_blank" class="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-emerald-950/50 p-4 flex flex-col items-center justify-center text-center group cursor-pointer border border-emerald-500/20 rounded-2xl transition-all">
                         <div class="bg-emerald-500/20 p-2.5 rounded-full mb-1 group-hover:scale-110 transition-transform">
@@ -814,6 +857,10 @@
             inicializarAnuncios();
             verificarEAtualizarTemaSazonal();
             atualizarRelogioEData();
+            atualizarInterface("", 0);
+
+            // Exibe o mini pop-up suavemente 0.8s após abrir o site
+            setTimeout(abrirPopupDiscreto, 800);
         });
 
         async function abrirModalAlerta() {
@@ -840,26 +887,83 @@
                 atualizarInterface(statusA2, qtdB2);
             } catch (e) {
                 console.error("Erro ao buscar dados da planilha:", e);
+                atualizarInterface("", 0);
             }
         }
 
         function atualizarInterface(status, quantidade) {
             const stateOpen = document.getElementById('state-open');
             const stateLunch = document.getElementById('state-lunch');
+            const stateClosed = document.getElementById('state-closed');
             const contador = document.getElementById('contador-clientes');
+            const btnAlerta = document.getElementById('btn-alerta-fila');
+
+            const closedIconContainer = document.getElementById('closed-icon-container');
+            const closedIcon = document.getElementById('closed-icon');
+            const closedTitle = document.getElementById('closed-title');
+            const closedDesc = document.getElementById('closed-desc');
+            const closedBadgeText = document.getElementById('closed-badge-text');
 
             contador.innerText = isNaN(quantidade) ? 0 : quantidade;
 
-            if (status.includes("almoc") || status.includes("almoço")) {
-                stateOpen.classList.add('hidden');
-                stateOpen.classList.remove('flex');
-                stateLunch.classList.remove('hidden');
-                stateLunch.classList.add('flex');
+            const agora = obterDataAtual();
+            const ano = agora.getFullYear();
+            const mes = agora.getMonth(); // 0 = Jan, ..., 11 = Dez
+            const dia = agora.getDate();
+
+            let motivoFechado = "";
+
+            // VERIFICAÇÃO 1: Recesso de Natal (24/12 e 25/12)
+            if (mes === 11 && (dia === 24 || dia === 25)) {
+                motivoFechado = "natal";
+            }
+            // VERIFICAÇÃO 2: Férias (29/12/2026 até 02/01/2027)
+            else if (
+                (ano === 2026 && mes === 11 && dia >= 29) ||
+                (ano === 2027 && mes === 0 && dia <= 2)
+            ) {
+                motivoFechado = "ferias";
+            }
+
+            stateOpen.classList.add('hidden');
+            stateOpen.classList.remove('flex');
+            stateLunch.classList.add('hidden');
+            stateLunch.classList.remove('flex');
+            stateClosed.classList.add('hidden');
+            stateClosed.classList.remove('flex');
+
+            if (motivoFechado === "natal") {
+                btnAlerta.classList.add('hidden');
+                stateClosed.classList.remove('hidden');
+                stateClosed.classList.add('flex');
+
+                closedIconContainer.className = "bg-red-500/20 p-4 rounded-full mb-2 border border-red-400/40 shadow-lg";
+                closedIcon.className = "ph ph-gift text-4xl text-red-400";
+                closedTitle.innerText = "Feliz Natal! 🎄";
+                closedDesc.innerText = "Estamos fechados nos dias 24 e 25 para celebrar o Natal.";
+                closedBadgeText.className = "text-xs font-extrabold px-4 py-1.5 rounded-full bg-red-500/20 text-red-200 border border-red-400/40";
+                closedBadgeText.innerText = "Boas Festas!";
+            } else if (motivoFechado === "ferias") {
+                btnAlerta.classList.add('hidden');
+                stateClosed.classList.remove('hidden');
+                stateClosed.classList.add('flex');
+
+                closedIconContainer.className = "bg-amber-500/20 p-4 rounded-full mb-2 border border-amber-400/40 shadow-lg";
+                closedIcon.className = "ph ph-sun-horizon text-4xl text-amber-300";
+                closedTitle.innerText = "Estamos de Férias! ✈️";
+                closedDesc.innerText = "Pausa para descanso e recarregar as energias.";
+                closedBadgeText.className = "text-xs font-extrabold px-4 py-1.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40";
+                closedBadgeText.innerText = "Voltamos dia 03/01/2027!";
             } else {
-                stateLunch.classList.add('hidden');
-                stateLunch.classList.remove('flex');
-                stateOpen.classList.remove('hidden');
-                stateOpen.classList.add('flex');
+                btnAlerta.classList.remove('hidden');
+
+                if (status.includes("almoc") || status.includes("almoço")) {
+                    stateLunch.classList.remove('hidden');
+                    stateLunch.classList.add('flex');
+                } else {
+                    stateOpen.classList.remove('hidden');
+                    stateOpen.classList.add('flex');
+                }
             }
         }
 
@@ -925,7 +1029,7 @@
         }
 
         function atualizarRelogioEData() {
-            const agora = new Date();
+            const agora = obterDataAtual();
             const horas = String(agora.getHours()).padStart(2, '0');
             const minutos = String(agora.getMinutes()).padStart(2, '0');
             document.getElementById('relogio').innerText = `${horas}:${minutos}`;
@@ -935,6 +1039,32 @@
 
             // Verifica virada de dia à meia-noite automaticamente
             verificarEAtualizarTemaSazonal();
+        }
+
+        // =========================================================================
+        // 4. POP-UP DISCRETO COM EXPANSÃO AO CLICAR
+        // =========================================================================
+        function abrirPopupDiscreto() {
+            const popup = document.getElementById('popup-discreto');
+            if (!popup) return;
+            popup.classList.remove('opacity-0', '-translate-y-6', 'pointer-events-none');
+            popup.classList.add('opacity-100', 'translate-y-0');
+        }
+
+        function fecharPopupDiscreto() {
+            const popup = document.getElementById('popup-discreto');
+            if (!popup) return;
+            popup.classList.remove('opacity-100', 'translate-y-0');
+            popup.classList.add('opacity-0', '-translate-y-6', 'pointer-events-none');
+        }
+
+        function abrirImagemGrande() {
+            document.getElementById('modal-imagem-cheia').classList.remove('hidden');
+            fecharPopupDiscreto();
+        }
+
+        function fecharImagemGrande() {
+            document.getElementById('modal-imagem-cheia').classList.add('hidden');
         }
 
         // Inicialização e atualização periódica
