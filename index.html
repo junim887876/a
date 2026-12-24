@@ -897,8 +897,8 @@
 
             let motivoFechado = "";
 
-            // VERIFICAÇÃO 1: Recesso de Natal (24/12 e 25/12)
-            if (mes === 11 && (dia === 24 || dia === 25)) {
+            // VERIFICAÇÃO 1: Recesso de Natal (25/12)
+            if (mes === 11 && dia === 25) {
                 motivoFechado = "natal";
             }
             // VERIFICAÇÃO 2: Férias (29/12/2026 até 02/01/2027)
@@ -924,7 +924,7 @@
                 closedIconContainer.className = "bg-red-500/20 p-4 rounded-full mb-2 border border-red-400/40 shadow-lg";
                 closedIcon.className = "ph ph-gift text-4xl text-red-400";
                 closedTitle.innerText = "Feliz Natal! 🎄";
-                closedDesc.innerText = "Estamos fechados nos dias 24 e 25 para celebrar o Natal.";
+                closedDesc.innerText = "Estamos fechados no dia 25 para celebrar o Natal.";
                 closedBadgeText.className = "text-xs font-extrabold px-4 py-1.5 rounded-full bg-red-500/20 text-red-200 border border-red-400/40";
                 closedBadgeText.innerText = "Boas Festas!";
             } else if (motivoFechado === "ferias") {
